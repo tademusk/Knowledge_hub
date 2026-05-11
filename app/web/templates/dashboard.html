@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Knowledge Hub (MVP)</title>
+    <style>
+      :root { --bg: #0b1220; --card: #101a33; --text: #e7ecff; --muted: #a6b1d6; --accent: #3ddc97; }
+      body { margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial; background: radial-gradient(1200px 800px at 15% 10%, #172554, var(--bg)); color: var(--text); }
+      .wrap { max-width: 980px; margin: 0 auto; padding: 28px 18px; }
+      h1 { margin: 0 0 18px; font-size: 22px; letter-spacing: 0.2px; }
+      .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+      .card { background: color-mix(in srgb, var(--card), transparent 0%); border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 14px; }
+      .k { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.12em; }
+      .v { margin-top: 8px; font-size: 26px; font-weight: 700; }
+      .actions { margin-top: 14px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+      button { background: rgba(61,220,151,0.12); color: var(--text); border: 1px solid rgba(61,220,151,0.35); padding: 12px 10px; border-radius: 12px; cursor: pointer; font-weight: 600; }
+      button:hover { background: rgba(61,220,151,0.18); }
+      .hint { margin-top: 14px; color: var(--muted); font-size: 13px; line-height: 1.4; }
+      @media (max-width: 760px) {
+        .grid, .actions { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <h1>Knowledge Hub (MVP)</h1>
+
+      <div class="grid">
+        <div class="card">
+          <div class="k">Total ingested articles</div>
+          <div class="v">{{ metrics.total_ingested }}</div>
+        </div>
+        <div class="card">
+          <div class="k">Articles ingested today</div>
+          <div class="v">{{ metrics.ingested_today }}</div>
+        </div>
+        <div class="card">
+          <div class="k">Reports</div>
+          <div class="hint">Generate time-windowed research reports (wired up in the next iteration).</div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <form method="post" action="/reports/7d"><button type="submit">Last 7 days</button></form>
+        <form method="post" action="/reports/6m"><button type="submit">Last 6 months</button></form>
+        <form method="post" action="/reports/1y"><button type="submit">Last year</button></form>
+      </div>
+
+      <div class="hint">
+        Status endpoint: <code>/health</code>.
+      </div>
+    </div>
+  </body>
+</html>
