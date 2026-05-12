@@ -21,6 +21,15 @@ uvicorn app.main:app --reload
 3) Open:
 - http://127.0.0.1:8000/
 
+## Quickstart (Docker)
+
+```bash
+docker compose up --build
+```
+
+Open:
+- http://127.0.0.1:8000/
+
 ## Project docs
 - MVP requirements: `mvp_requirements.md`
 - PRD baseline: `requirements.md`

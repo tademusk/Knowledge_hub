@@ -1,0 +1,35 @@
+TODAY'S TODOS (Knowledge Hub MVP)
+
+DONE
+- Capture requirements docs: requirements.md (PRD) and mvp_requirements.md (MVP scope)
+- Bootstrap local FastAPI scaffold (app/main.py, app/web/routes.py, app/web/templates/dashboard.html)
+- Add repo hygiene: .gitignore, data/.gitkeep
+- Git setup: initialize repo, create initial commit, add GitHub remote
+- Add database layer (SQLite + SQLAlchemy): app/db/*
+- Wire DB init on startup and update dashboard metrics to query DB
+
+NEXT UP
+1) Implement arXiv ingestion (MVP vertical slice)
+   - Query arXiv (2020+; AI/agents/finance keywords)
+   - Parse results; store Paper rows; enforce dedupe by arxiv_id
+   - Add a manual "Run ingest" endpoint/button for local testing
+
+2) Add PDF download + storage
+   - Save PDFs under data/papers/
+   - Persist pdf_url + pdf_path
+
+3) Add text extraction
+   - Extract text from PDF when possible
+   - Persist extracted_text_path + extracted_ok
+
+4) Add classification into 3 buckets
+   - Baseline keyword classifier first; store buckets in DB
+   - Keep upgrade path for embeddings/LLM later
+
+5) Implement report generation
+   - Generate 7d/6m/1y reports as HTML (and optionally Markdown)
+   - Save to data/reports/ and serve via local URL
+
+6) Add basic dev tooling
+   - Add Makefile targets (run, ingest, report)
+   - Add minimal tests (db + ingestion parsing)

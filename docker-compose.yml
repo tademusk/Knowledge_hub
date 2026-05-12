@@ -1,0 +1,10 @@
+services:
+  knowledge-hub:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      KNOWLEDGE_HUB_DB_PATH: /app/data/knowledge_hub.sqlite3
+      KNOWLEDGE_HUB_DATA_DIR: /app/data
+    volumes:
+      - ./data:/app/data

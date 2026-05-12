@@ -7,5 +7,12 @@ class Settings(BaseSettings):
     db_path: str = "./data/knowledge_hub.sqlite3"
     data_dir: str = "./data"
 
+    arxiv_query: str = (
+        "(all:\"autonomous agent\" OR all:\"autonomous agents\" OR all:\"multi-agent\" OR all:\"agentic\" "
+        "OR all:\"large language model\" OR all:LLM OR all:finance OR all:trading OR all:portfolio)"
+    )
+    arxiv_max_results: int = 20
+    arxiv_contact: str = "local-dev"
+
 
 settings = Settings()
