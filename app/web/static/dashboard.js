@@ -28,18 +28,22 @@
     btn.textContent = "Ingesting...";
     try {
       var res = await postJson("/ingest/run");
+      try { console.debug("/ingest/run response", res); } catch (_) {}
       if (!res.ok || !res.data || res.data.ok === false) {
         var err = (res.data && (res.data.error || res.data.detail)) || "ingest failed";
         toast("Ingest failed: " + err, true);
       } else {
-        toast("Ingest complete: inserted " + res.data.inserted + ", skipped " + res.data.skipped_existing, false);
+        toast(
+          "Ingest complete (" + (res.data.source || "?") + "): inserted " + res.data.inserted + ", skipped " + res.data.skipped_existing,
+          false
+        );
       }
     } catch (e) {
       toast("Ingest failed: " + String(e), true);
     } finally {
       window.setTimeout(function () {
         window.location.reload();
-      }, 600);
+      }, 1500);
     }
   }
 
@@ -54,6 +58,7 @@
       if (container) container.innerHTML = "";
 
       var res = await postJson(url);
+      try { console.debug(url + " response", res); } catch (_) {}
       if (!res.ok || !res.data || res.data.ok === false) {
         var err = (res.data && (res.data.error || res.data.detail)) || "report failed";
         if (loading) loading.style.display = "none";
@@ -67,6 +72,10 @@
       if (res.data.report_url) {
         var reportResp = await fetch(res.data.report_url, { method: "GET" });
         var html = await reportResp.text();
+
+        if (res.data && res.data.openai_configured === false) {
+          try { console.warn("OpenAI summaries disabled: missing KNOWLEDGE_HUB_OPENAI_API_KEY"); } catch (_) {}
+        }
 
         var styleMatch = html.match(/<style[^>]*>([\s\S]*?)<\/style>/i);
         var bodyMatch = html.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
@@ -140,5 +149,84 @@
         def.click();
       }, 0);
     }
+  });
+
+  function openPdfModal(arxivId, externalUrl) {
+    var modal = qs("#pdfModal");
+    var frame = qs("#pdfFrame");
+    var loading = qs("#pdfLoading");
+    var ext = qs("#pdfExternal");
+    var title = qs("#pdfTitle");
+    if (!modal || !frame) return;
+
+    if (title) title.textContent = "Paper PDF" + (arxivId ? " - " + arxivId : "");
+    if (loading) loading.classList.add("show");
+
+    // Reset iframe to force load events.
+    frame.onload = function () {
+      try { if (loading) loading.classList.remove("show"); } catch (_) {}
+    };
+    frame.onerror = function () {
+      try { if (loading) loading.classList.remove("show"); } catch (_) {}
+    };
+
+    frame.src = "/papers/pdf/" + encodeURIComponent(arxivId);
+
+    if (ext) {
+      ext.href = externalUrl || ("https://arxiv.org/abs/" + encodeURIComponent(arxivId));
+    }
+
+    modal.classList.add("open");
+    modal.setAttribute("aria-hidden", "false");
+    document.body.classList.add("modal-open");
+  }
+
+  function closePdfModal() {
+    var modal = qs("#pdfModal");
+    var frame = qs("#pdfFrame");
+    var loading = qs("#pdfLoading");
+    if (!modal) return;
+    modal.classList.remove("open");
+    modal.setAttribute("aria-hidden", "true");
+    if (frame) frame.src = "about:blank";
+    if (loading) loading.classList.remove("show");
+    document.body.classList.remove("modal-open");
+  }
+
+  document.addEventListener("click", function (e) {
+    var t = e.target;
+    if (!t) return;
+
+    if (t && t.id === "pdfClose") {
+      e.preventDefault();
+      closePdfModal();
+      return;
+    }
+
+    if (t && t.getAttribute && t.getAttribute("data-close") === "true") {
+      closePdfModal();
+      return;
+    }
+
+    // Delegate PDF open from report content.
+    if (t && t.classList && t.classList.contains("pdf-btn")) {
+      e.preventDefault();
+      var arxivId = t.getAttribute("data-arxiv-id");
+      var ext = null;
+      try {
+        // Find "Open externally" anchor in the same paper card.
+        var paper = t.closest(".paper");
+        if (paper) {
+          var a = paper.querySelector("a.ext");
+          if (a) ext = a.getAttribute("href");
+        }
+      } catch (_) {}
+      openPdfModal(arxivId, ext);
+      return;
+    }
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") closePdfModal();
   });
 })();

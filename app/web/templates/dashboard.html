@@ -7,7 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/static/dashboard.css" />
+    <link rel="stylesheet" href="/static/dashboard.css?v=7" />
   </head>
   <body>
     <div class="noise"></div>
@@ -102,9 +102,29 @@
             </div>
           </div>
         </div>
-      </main>
-    </div>
+        </main>
+      </div>
 
-    <script src="/static/dashboard.js"></script>
+      <div id="pdfModal" class="modal" aria-hidden="true" role="dialog" aria-label="PDF viewer">
+        <div class="modal-backdrop" data-close="true"></div>
+        <div class="modal-panel" role="document">
+          <div class="modal-head">
+            <div class="modal-title" id="pdfTitle">PAPER PDF</div>
+            <div class="modal-actions">
+              <a id="pdfExternal" class="modal-link" href="#" target="_blank" rel="noreferrer">Open in new tab</a>
+              <button id="pdfClose" class="modal-x" type="button" aria-label="Close">×</button>
+            </div>
+          </div>
+          <div class="modal-body">
+            <div id="pdfLoading" class="modal-loading" aria-live="polite">
+              <div class="spinner" aria-hidden="true"></div>
+              <div class="modal-loading-text">Loading PDF…</div>
+            </div>
+            <iframe id="pdfFrame" title="PDF" class="modal-frame" src="about:blank"></iframe>
+          </div>
+        </div>
+      </div>
+
+    <script src="/static/dashboard.js?v=7"></script>
   </body>
 </html>

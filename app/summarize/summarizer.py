@@ -39,8 +39,46 @@ def summarize_bucket(
                 "- 4-6 bullet points\n"
                 "- Mention 1-2 concrete takeaways for product/investment research\n"
                 "- Do not exceed 120 words\n\n"
+                "Formatting:\n"
+                "- Output ONLY the bullet text, one bullet per line\n"
+                "- Do not include a title/header\n"
+                "- Do not use Markdown bold/italics (no **, no *)\n"
+                "- Do not prefix with '-', '*', or numbering\n\n"
                 "Papers:\n"
                 f"{content}"
+            ),
+        },
+    ]
+
+    return client.chat(model=model, messages=messages, temperature=0.2)
+
+
+def summarize_paper(
+    *,
+    client: OpenAIClient,
+    model: str,
+    title: str,
+    abstract: str | None,
+) -> str:
+    t = (title or "").strip()
+    a = (abstract or "").strip()
+
+    messages = [
+        {
+            "role": "system",
+            "content": "You are a finance + AI research analyst. You summarize papers for fast triage.",
+        },
+        {
+            "role": "user",
+            "content": (
+                "Summarize this paper for a busy research team.\n\n"
+                "Output format:\n"
+                "- 3-5 bullets, one per line\n"
+                "- Plain English\n"
+                "- No markdown symbols (no **, no *, no numbering)\n"
+                "- Each bullet <= 20 words\n\n"
+                f"Title: {t}\n"
+                f"Abstract: {a or '(missing)'}\n"
             ),
         },
     ]

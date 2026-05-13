@@ -6,5 +6,13 @@ services:
     environment:
       KNOWLEDGE_HUB_DB_PATH: /app/data/knowledge_hub.sqlite3
       KNOWLEDGE_HUB_DATA_DIR: /app/data
+      # Optional LLM summaries (OpenAI-compatible providers).
+      # Recommended for Groq:
+      #   KNOWLEDGE_HUB_OPENAI_API_KEY=...
+      #   KNOWLEDGE_HUB_OPENAI_BASE_URL=https://api.groq.com/openai/v1
+      #   KNOWLEDGE_HUB_OPENAI_MODEL=llama-3.1-8b-instant
+      KNOWLEDGE_HUB_OPENAI_API_KEY: ${KNOWLEDGE_HUB_OPENAI_API_KEY:-}
+      KNOWLEDGE_HUB_OPENAI_BASE_URL: ${KNOWLEDGE_HUB_OPENAI_BASE_URL:-}
+      KNOWLEDGE_HUB_OPENAI_MODEL: ${KNOWLEDGE_HUB_OPENAI_MODEL:-}
     volumes:
       - ./data:/app/data

@@ -14,6 +14,11 @@ def cache_key(*, window: str, bucket: str, paper_ids: list[str]) -> str:
     return _digest(base)
 
 
+def cache_key_parts(*parts: str) -> str:
+    base = "|".join([p for p in parts if p is not None])
+    return _digest(base)
+
+
 def load_cached_summary(cache_dir: str, *, key: str) -> str | None:
     path = Path(cache_dir) / f"summary_{key}.json"
     if not path.exists():
