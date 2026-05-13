@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.classify.classifier import buckets_to_str, classify_into_buckets
@@ -37,11 +38,6 @@ def upsert_papers(db: Session, papers: list[ArxivPaper]) -> IngestResult:
     inserted_rows: list[Paper] = []
 
     for p in papers:
-        existing = db.query(Paper).filter(Paper.arxiv_id == p.arxiv_id).first()
-        if existing:
-            skipped += 1
-            continue
-
         row = Paper(
             arxiv_id=p.arxiv_id,
             title=p.title,
@@ -54,6 +50,13 @@ def upsert_papers(db: Session, papers: list[ArxivPaper]) -> IngestResult:
             buckets=buckets_to_str(classify_into_buckets(title=p.title, abstract=p.abstract)),
         )
         db.add(row)
+        try:
+            db.flush()
+        except IntegrityError:
+            # Another ingest run inserted the same arxiv_id concurrently.
+            db.rollback()
+            skipped += 1
+            continue
         inserted_rows.append(row)
         inserted += 1
 
@@ -82,11 +85,6 @@ def upsert_rss_papers(db: Session, papers: list[RssPaper]) -> IngestResult:
     inserted_rows: list[Paper] = []
 
     for p in papers:
-        existing = db.query(Paper).filter(Paper.arxiv_id == p.arxiv_id).first()
-        if existing:
-            skipped += 1
-            continue
-
         row = Paper(
             arxiv_id=p.arxiv_id,
             title=p.title,
@@ -99,6 +97,12 @@ def upsert_rss_papers(db: Session, papers: list[RssPaper]) -> IngestResult:
             buckets=buckets_to_str(classify_into_buckets(title=p.title, abstract=p.abstract)),
         )
         db.add(row)
+        try:
+            db.flush()
+        except IntegrityError:
+            db.rollback()
+            skipped += 1
+            continue
         inserted_rows.append(row)
         inserted += 1
 
