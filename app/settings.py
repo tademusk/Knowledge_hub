@@ -24,5 +24,10 @@ class Settings(BaseSettings):
     arxiv_max_results: int = 20
     arxiv_contact: str = "local-dev"
 
+    # OpenAI (optional) for summaries
+    openai_api_key: str | None = None
+    openai_base_url: str = "https://api.openai.com/v1"
+    openai_model: str = "gpt-4o-mini"
+
 
 settings = Settings()

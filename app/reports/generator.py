@@ -3,12 +3,16 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
+from html import escape
 
 from sqlalchemy.orm import Session
 
 from app.classify.buckets import BUCKETS
 from app.db.models import Paper, Report
 from app.settings import settings
+from app.summarize.cache import cache_key, load_cached_summary, save_cached_summary
+from app.summarize.openai_client import OpenAIClient
+from app.summarize.summarizer import summarize_bucket
 
 
 WINDOW_TO_DAYS: dict[str, int] = {
@@ -28,6 +32,13 @@ def _ensure_reports_dir() -> Path:
     return out
 
 
+def _ensure_cache_dir() -> Path:
+    base = Path(settings.data_dir)
+    out = base / "cache"
+    out.mkdir(parents=True, exist_ok=True)
+    return out
+
+
 def _now_id() -> str:
     return datetime.utcnow().strftime("%Y%m%d_%H%M%S")
 
@@ -42,6 +53,12 @@ def _parse_buckets(buckets: str | None) -> list[str]:
     if not buckets:
         return []
     return [b.strip() for b in buckets.split(",") if b.strip()]
+
+
+def _llm_client() -> OpenAIClient | None:
+    if not settings.openai_api_key:
+        return None
+    return OpenAIClient(api_key=settings.openai_api_key, base_url=settings.openai_base_url)
 
 
 def generate_report(db: Session, *, window: str) -> Report:
@@ -77,22 +94,56 @@ def generate_report(db: Session, *, window: str) -> Report:
 
 
 def _render_html(*, window: str, since: datetime, grouped: dict[str, list[Paper]]) -> str:
-    # Simple, printable HTML report. LLM summaries are wired later.
+    # Printable HTML report. If OpenAI is configured, generate short bucket summaries.
+    client = _llm_client()
+    cache_dir = str(_ensure_cache_dir())
+
     sections: list[str] = []
     for bucket, items in grouped.items():
         items = items[:12]
         lis = []
         for p in items:
             link = p.pdf_url or ""
-            title = (p.title or "").replace("<", "&lt;").replace(">", "&gt;")
+            title = escape(p.title or "")
             date = _fmt_dt(p.published_at) or _fmt_dt(p.ingested_at)
             li = f"<li><div class='t'>{title}</div><div class='m'>{date} &middot; {p.arxiv_id} &middot; <a href='{link}' target='_blank' rel='noreferrer'>arXiv</a></div></li>"
             lis.append(li)
         if not lis:
             lis.append("<li class='empty'>No papers in this window yet.</li>")
+
+        paper_ids = [p.arxiv_id for p in items]
+        summary_html = "<p>Summary generation is not configured.</p>"
+        if client and items:
+            key = cache_key(window=window, bucket=bucket, paper_ids=paper_ids)
+            cached = load_cached_summary(cache_dir, key=key)
+            if cached:
+                summary_text = cached
+            else:
+                payload = [
+                    {"title": p.title, "abstract": p.abstract, "arxiv_id": p.arxiv_id}
+                    for p in items
+                ]
+                summary_text = summarize_bucket(
+                    client=client,
+                    model=settings.openai_model,
+                    bucket=bucket,
+                    papers=payload,
+                )
+                if summary_text:
+                    save_cached_summary(cache_dir, key=key, summary=summary_text)
+
+            bullets = [line.strip("- ").strip() for line in summary_text.splitlines() if line.strip()]
+            bullets = [b for b in bullets if b]
+            if bullets:
+                summary_html = "<ul>" + "".join(f"<li>{escape(b)}</li>" for b in bullets[:6]) + "</ul>"
+            else:
+                summary_html = f"<p>{escape(summary_text)}</p>"
+        elif not items:
+            summary_html = "<p>No papers in this window yet.</p>"
+
         sections.append(
             f"<section><h2>{bucket}</h2><ul class='papers'>{''.join(lis)}</ul>"
-            f"<div class='summary'><h3>Key themes</h3><p>Summary generation will be added after ingestion + classification are stable.</p></div></section>"
+            f"<div class='summary'><h3>Key themes</h3>{summary_html}</div></section>"
         )
 
     return f"""<!doctype html>

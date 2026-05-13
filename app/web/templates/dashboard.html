@@ -60,7 +60,11 @@
             <div class="card reveal d2">
               <div class="k">Total ingested</div>
               <div class="v">{{ metrics.total_ingested }}</div>
+              {% if metrics.total_ingested and metrics.total_ingested > 0 %}
+              <div class="note">Library is building. Generate a report to review what was ingested.</div>
+              {% else %}
               <div class="note">No papers yet. Run an ingest to begin building the library.</div>
+              {% endif %}
             </div>
 
             <div class="card reveal d3">
