@@ -171,9 +171,28 @@ def _render_html(*, window: str, since: datetime, grouped: dict[str, list[Paper]
                         )
                         if summary_text:
                             save_cached_summary(cache_dir, key=key, summary=summary_text)
+                    except httpx.HTTPStatusError as e:
+                        status = getattr(e.response, "status_code", None)
+                        detail = ""
+                        try:
+                            data = e.response.json()
+                            detail = (
+                                (data.get("error") or {}).get("message")
+                                or data.get("message")
+                                or ""
+                            ).strip()
+                        except Exception:
+                            detail = (getattr(e.response, "text", "") or "").strip()
+
+                        label = f"HTTP {status}" if status else "HTTP error"
+                        msg = f"AI summary unavailable ({label})."
+                        if detail:
+                            msg = msg.rstrip(".") + f": {detail}"
+                        logger.exception("paper_summary_http_error arxiv_id=%s", p.arxiv_id)
+                        summary_text = msg
                     except Exception:
                         logger.exception("paper_summary_failed arxiv_id=%s", p.arxiv_id)
-                        summary_text = ""
+                        summary_text = "AI summary unavailable (unexpected error)."
 
                 bullets = [_clean_bullet(line) for line in (summary_text or "").splitlines()]
                 bullets = [b for b in bullets if b]
@@ -183,6 +202,8 @@ def _render_html(*, window: str, since: datetime, grouped: dict[str, list[Paper]
                     ) + "</ul></div>"
                 elif summary_text.strip():
                     ai_html = f"<div class='ai'><div class='ai-k'>AI summary</div><div class='ai-p'>{escape(summary_text.strip())}</div></div>"
+                else:
+                    ai_html = "<div class='ai off'><div class='ai-k'>AI summary</div><div class='ai-p'>Empty response.</div></div>"
             else:
                 ai_html = "<div class='ai off'><div class='ai-k'>AI summary</div><div class='ai-p'>Not configured.</div></div>"
 
